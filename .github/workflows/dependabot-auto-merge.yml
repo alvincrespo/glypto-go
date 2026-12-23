@@ -40,17 +40,18 @@ jobs:
       - name: Run tests
         run: go test -v ./...
 
-      - name: Auto-merge minor and patch updates
-        run: |
-          # Get PR details
-          PR_TITLE="${{ github.event.pull_request.title }}"
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@v3
 
-          # Check if it's a minor or patch update
-          if echo "$PR_TITLE" | grep -qE "(patch|minor)"; then
-            echo "Auto-merging $PR_TITLE"
-            gh pr merge --auto --squash "${{ github.event.pull_request.number }}"
-          else
-            echo "Major update detected: $PR_TITLE - manual review required"
-          fi
+      # --auto waits for the required checks on main. It needs "Allow auto-merge"
+      # to be enabled in the repository settings.
+      - name: Auto-merge minor and patch updates
+        if: >-
+          steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-patch'
+        run: gh pr merge --auto --squash "$PR_URL"
         env:
-          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          # secrets.GH_TOKEN is empty in runs triggered by Dependabot
+          GH_TOKEN: ${{ github.token }}
