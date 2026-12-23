@@ -46,6 +46,9 @@ jobs:
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
 
       - name: Build binaries
+        env:
+          # Static binaries, so the native linux/amd64 build doesn't depend on glibc
+          CGO_ENABLED: 0
         run: |
           # Build for multiple platforms
           GOOS=linux GOARCH=amd64 go build -o bin/glypto-linux-amd64 ./cmd/glypto
